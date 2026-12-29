@@ -1,4 +1,4 @@
-# Environment variables (passwords and secrets)
+# Environment variables
 .env
 
 # Python

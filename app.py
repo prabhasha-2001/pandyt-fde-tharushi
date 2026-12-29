@@ -10,18 +10,15 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
-# Secret key is used to sign the session cookie.
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# Database settings come from environment variables.
 DB_HOST = os.environ.get("DB_HOST", "localhost")
 DB_USER = os.environ.get("DB_USER", "reasetrack")
 DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 DB_NAME = os.environ.get("DB_NAME", "reasetrack")
 
-# Admin login details come from environment variables (never saved in GitHub).
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 if not ADMIN_PASSWORD:
@@ -38,8 +35,6 @@ STATUSES = [
     "Status Confirmation Pending",
 ]
 
-# Sample repair orders. These are added only when the table is empty.
-# (job_number, customer_name, phone, device_name, repair_status)
 SAMPLE_ORDERS = [
     ("101", "Nimal Perera", "555-0101", "Phone screen", "Ready for Collection"),
     ("102", "Sara Khan", "555-0102", "Laptop battery", "Waiting for Parts"),
