@@ -2,7 +2,7 @@
 
 **Track Your Repair. Stay Informed. No Calls Needed.**
 
-R-EaseTrack is a simple repair tracking web application made for a university assessment.
+R-EaseTrack is a simple repair tracking web application made for a assessment.
 
 Customers can check their repair details using their job number, name and mobile number. The admin can log in and manage repair orders.
 
