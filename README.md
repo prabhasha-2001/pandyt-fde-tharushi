@@ -2,42 +2,36 @@
 
 **Track Your Repair. Stay Informed. No Calls Needed.**
 
-R-EaseTrack is a small repair tracking web application built for a university assessment.
-Customers can check their repair status online using their job number, customer name and
-mobile number. The admin can log in to view, add, edit and delete repair orders and update
-repair statuses.
+R-EaseTrack is a simple repair tracking web application made for a university assessment.
 
-This is a simple prototype. It only includes the basic features needed for the assessment.
+Customers can check their repair details using their job number, name and mobile number. The admin can log in and manage repair orders.
 
-## Technologies
+## Technologies Used
 
 - Python Flask
 - MySQL 8
-- `mysql-connector-python`
-- HTML, CSS and Bootstrap 5
-- Basic JavaScript (delete confirmation)
+- mysql-connector-python
+- HTML and CSS
+- Bootstrap 5
+- JavaScript
 - Docker and Docker Compose
 
 ## Main Features
 
-- Simple home page with **Customer Portal** and **Admin Login** buttons.
-- Customer Portal checks the job number, customer name and mobile number in MySQL.
-- Repair details are shown only after successful verification. Wrong details show one
-  general error message and never show customer information.
-- Customers can check each job number separately if they have more than one repair order.
-- Admin login using Flask session and hashed passwords.
-- Admin pages are protected. Only a logged-in admin can open them.
-- Admin can view all repair orders, add a repair order, edit a repair order, delete a repair
-  order and update the repair status.
-- Two separate date fields: **Order Placed Date** (`order_placed_date`) and **Promised
-  Delivery Date** (`promised_delivery_date`). Dates are shown as `2026/12/28`.
-- The database, tables and sample data are created automatically by the app.
-- Sample data is only added when the `repair_orders` table is empty, so restarting the app
-  does not create duplicate records.
+- Simple home page with Customer Portal and Admin Login.
+- Customers can check their repair status.
+- Customers must enter their job number, name and mobile number.
+- Repair details are shown only when the entered details are correct.
+- Admin can log in to the system.
+- Admin can view all repair orders.
+- Admin can add, edit and delete repair orders.
+- Admin can update repair statuses.
+- Admin can add and change order dates and promised delivery dates.
+- Sample data is added automatically when the database is empty.
 
 ## Repair Statuses
 
-The app uses only these six statuses:
+The system uses these statuses:
 
 - Received
 - In Repair
@@ -46,18 +40,18 @@ The app uses only these six statuses:
 - Completed
 - Status Confirmation Pending
 
-A repair order can also have no status (`NULL`). It is shown as "Not set" for the admin and
-"Not confirmed yet" for the customer.
+If a status is not added, the system shows "Not set" for the admin and "Not confirmed yet" for the customer.
 
 ## Project Structure
 
-```
+```text
 pandyt-fde-tharushi/
 ├── app.py
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
 ├── README.md
+├── Pandyt_FDE_Assessment_Answers.pdf
 ├── .gitignore
 ├── templates/
 │   ├── index.html
@@ -71,101 +65,122 @@ pandyt-fde-tharushi/
     └── style.css
 ```
 
-## How to Run Using Docker
+## Assessment Submission
 
-1. Install and start Docker Desktop.
-2. Open a terminal in the project folder (the folder with `docker-compose.yml`).
-3. Create a file named `.env` in the project folder. Copy the example below and change the
-   placeholder values to your own passwords and secret key:
+The completed assessment answers are included in this repository.
 
-   ```
-   DB_NAME=reasetrack
-   DB_USER=reasetrack
-   DB_PASSWORD=change_this_db_password
-   DB_ROOT_PASSWORD=change_this_root_password
-   ADMIN_USERNAME=admin
-   ADMIN_PASSWORD=change_this_admin_password
-   SECRET_KEY=change_this_to_a_long_random_text
-   ```
+**PDF File:** `Pandyt_FDE_Assessment_Answers.pdf`
 
-   `.env` is listed in `.gitignore`, so it is not pushed to GitHub. It is also not copied
-   into the Docker image. Never commit your real passwords.
+The PDF includes:
 
-4. Build and start the app and database:
+- Answers to the assessment questions.
+- Information about the proposed solution.
+- Testing details.
+- AI usage log.
 
-   ```bash
-   docker compose up --build -d
-   ```
+Open the PDF file to read the completed answers.
 
-5. Open the website:
+## How to Run the Project
 
-   **http://localhost:5000**
+### Step 1: Install Docker
 
-   (The container port is always 5000. If port 5000 is busy on your computer, you can add
-   `APP_PORT=5001` to `.env` and open `http://localhost:5001` instead. The default is 5000.)
+Install Docker Desktop and make sure it is running.
 
-6. Stop the app (database data is kept in the Docker volume `mysql_data`):
+### Step 2: Create the .env File
 
-   ```bash
-   docker compose down
-   ```
+Open the project folder and create a file named `.env`.
 
-   To stop the app and delete all database data (so the sample data is created again on the
-   next start), run:
+Add these details:
 
-   ```bash
-   docker compose down -v
-   ```
+```env
+DB_NAME=reasetrack
+DB_USER=reasetrack
+DB_PASSWORD=change_this_db_password
+DB_ROOT_PASSWORD=change_this_root_password
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=change_this_admin_password
+SECRET_KEY=change_this_to_a_long_random_text
+```
 
-The Flask container waits for MySQL to be healthy before it starts. Then `app.py` creates
-the database and tables if they do not exist and adds the sample records only when needed.
+Change the example passwords and secret key before running the project.
 
-## Admin Login Instructions
+The `.env` file is not uploaded to GitHub because it is listed in `.gitignore`.
 
-1. Click **Admin Login** on the home page or go to `http://localhost:5000/login`.
-2. Enter the username from `ADMIN_USERNAME` in your `.env` file (for example `admin`).
-3. Enter the password from `ADMIN_PASSWORD` in your `.env` file.
-4. After login you can open the **Dashboard**, **Repair Orders** and **Add Repair** pages.
-5. Click **Logout** to end the admin session.
+### Step 3: Start the Project
 
-The admin password is not stored in the database or in GitHub. When the app starts, the
-password from `.env` is hashed with Werkzeug `generate_password_hash()`. Login is checked
-with `check_password_hash()`.
+Open a terminal in the project folder and run:
+
+```bash
+docker compose up --build -d
+```
+
+### Step 4: Open the Website
+
+Open your browser and go to:
+
+**http://localhost:5000**
+
+### Step 5: Stop the Project
+
+To stop the project, run:
+
+```bash
+docker compose down
+```
+
+To stop the project and delete the database data, run:
+
+```bash
+docker compose down -v
+```
+
+The database and sample data are created automatically when the application starts.
+
+## Admin Login
+
+1. Open the home page.
+2. Click **Admin Login**.
+3. Enter the username and password from the `.env` file.
+4. After login, you can manage repair orders.
+5. Click **Logout** when you finish.
+
+The admin password is stored as a hashed value. It is not saved as plain text in the database.
 
 ## Database Tables
 
-Only two tables are used:
+The project uses two database tables.
 
-**customers**
+### 1. customers
 
 - `id`
 - `name`
-- `phone` (can be empty / `NULL`)
+- `phone`
 
-**repair_orders**
+### 2. repair_orders
 
 - `id`
-- `job_number` (unique)
-- `customer_id` (foreign key to `customers.id`)
+- `job_number`
+- `customer_id`
 - `device_name`
 - `repair_description`
-- `order_placed_date` (`DATE`)
-- `promised_delivery_date` (`DATE`, can be empty / `NULL`)
-- `repair_status` (can be empty / `NULL`)
+- `order_placed_date`
+- `promised_delivery_date`
+- `repair_status`
 
 ## Date Fields
 
-- **Order Placed Date** (`order_placed_date`): the date the customer handed over the device.
-  When adding a repair order, this field defaults to today's date. The admin can change it.
-- **Promised Delivery Date** (`promised_delivery_date`): the date the repaired device is
-  promised to the customer. It can be left empty until the date is confirmed. The admin can
-  add or change it later.
-- The admin can edit both dates on the Edit Repair Order page.
-- Dates are displayed as `2026/12/28` (YYYY/MM/DD).
+There are two date fields in the system.
+
+- **Order Placed Date:** The date the customer gave the device to the shop.
+- **Promised Delivery Date:** The date the customer is expected to collect the device.
+
+The admin can add or change these dates.
+
+Dates are shown in this format: `2026/12/28`.
 
 ## Sample Data
 
-The app adds these sample records on first start:
+The project adds six sample repair orders when the database is empty.
 
 | Job Number | Customer | Phone | Device | Status | Order Placed Date |
 |---|---|---|---|---|---|
@@ -176,54 +191,71 @@ The app adds these sample records on first start:
 | 105 | Amal Silva | Not provided | Laptop keyboard | In Repair | 2026/12/28 |
 | 106 | Sara Khan | 555-0102 | Phone battery | Not set | 2026/12/28 |
 
-Notes about the sample data:
-
-- The sample status "Ready" is stored as **Ready for Collection**, because that is the
-  status name used by the app.
-- Phone number for Job 105 is stored as `NULL`. It is not invented.
-- Repair status for Job 106 is stored as `NULL`. It is not invented.
-- Repair description and promised delivery date are not given in the sample data, so they
-  are stored as `NULL`. They are shown as "Not provided" and "Not confirmed yet".
-- Nimal Perera has two repair orders (Job 101 and Job 103). Each one is checked separately
-  with its own job number, name and phone number from the table.
-- Sara Khan has two repair orders (Job 102 and Job 106) under the same phone number.
+Some sample details are missing. The system does not create fake phone numbers or repair statuses.
 
 ## Testing the Four Assessment Scenarios
 
-1. **Sara checks her laptop**
-   Open the Customer Portal and enter Job Number `102`, Customer Name `Sara Khan`, Mobile
-   Number `555-0102`. The result shows **Waiting for Parts**.
+### 1. Sara Checks Her Laptop
 
-2. **Nimal checks his phone repairs**
-   Check Job `101` with `Nimal Perera` and `555-0101` → **Ready for Collection**
-   (Phone screen). Then check Job `103` separately with `Nimal Perera` and `555-0103` →
-   **In Repair** (Phone charging port).
+Enter:
 
-3. **Amal checks his laptop (missing phone number)**
-   Enter Job Number `105`, Customer Name `Amal Silva` and any mobile number. Verification
-   fails with a general error message because the stored phone number is missing. The app
-   does not invent a phone number and does not skip verification.
+- Job Number: `102`
+- Customer Name: `Sara Khan`
+- Mobile Number: `555-0102`
 
-   **Admin-assisted verification:**
-   - Amal contacts the admin. The admin verifies Amal's identity (for example, in person or
-     by checking his repair receipt).
-   - The admin logs in, opens **Repair Orders**, clicks **Edit** for Job 105, enters Amal's
-     verified phone number in the **Phone Number** field and saves.
-   - Amal can now check Job 105 in the Customer Portal using that phone number.
-   - The admin should only add a phone number after confirming the customer's identity.
+The system shows **Waiting for Parts**.
 
-4. **Sara's friend asks about Sara's phone**
-   If the friend enters Job `106`, `Sara Khan` and a different mobile number (for example
-   their own number), verification fails and no repair details are shown. The error message
-   is always the same, so it does not reveal whether the job number or name exists.
+### 2. Nimal Checks His Phone
 
-## Security Notes
+First, enter:
 
-- SQL queries use `%s` placeholders, not string concatenation.
-- Admin pages check the Flask session before showing any data.
-- Customer details are only shown after job number, name and mobile number all match.
-- Passwords and secrets are kept in `.env`, which is ignored by Git and not copied into the
-  Docker image.
-- HTML output is escaped by Jinja2 by default.
-- The Flask development server is used because this is a small assessment prototype. For a
-  real public website, use a production server and HTTPS.
+- Job Number: `101`
+- Customer Name: `Nimal Perera`
+- Mobile Number: `555-0101`
+
+The system shows **Ready for Collection**.
+
+Then check Job Number `103` separately using:
+
+- Customer Name: `Nimal Perera`
+- Mobile Number: `555-0103`
+
+The system shows **In Repair**.
+
+### 3. Amal Checks His Laptop
+
+Amal's phone number is not available in the sample data.
+
+If he enters a mobile number, the system shows a general error message. It does not show his repair details.
+
+The admin can help Amal by:
+
+1. Checking Amal's identity.
+2. Opening the Repair Orders page.
+3. Editing Job Number `105`.
+4. Adding Amal's verified phone number.
+5. Saving the changes.
+
+After that, Amal can check his repair using the correct details.
+
+### 4. Sara's Friend Asks About Her Phone
+
+Enter:
+
+- Job Number: `106`
+- Customer Name: `Sara Khan`
+- Mobile Number: A different number.
+
+The system shows an error message. It does not show Sara's repair details.
+
+This helps protect customer information.
+
+## Security
+
+- SQL queries use placeholders to help prevent SQL injection.
+- Admin pages can only be opened after login.
+- Customers must enter the correct job number, name and mobile number.
+- Passwords and secret keys are kept in the `.env` file.
+- The `.env` file is not uploaded to GitHub.
+- Jinja2 automatically escapes HTML output.
+
