@@ -1,0 +1,38 @@
+/* Small custom styles for R-EaseTrack. Bootstrap 5 does most of the work. */
+
+body {
+    background-color: #f4f6f9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+.navbar-brand {
+    letter-spacing: 0.3px;
+}
+
+.hero-box {
+    border-top: 4px solid #0d6efd;
+}
+
+.card {
+    border: none;
+}
+
+.card-header {
+    border-bottom: 1px solid #e9ecef;
+}
+
+footer {
+    margin-top: auto;
+}
+
+@media (max-width: 767px) {
+    .hero-box {
+        padding: 1.5rem !important;
+    }
+}
