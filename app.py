@@ -272,7 +272,356 @@ def logout():
 
 @app.route("/dashboard")
 def dashboard():
-    return "Admin Dashboard will be added soon."
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("SELECT COUNT(*) AS total FROM repair_orders")
+    total_orders = cursor.fetchone()["total"]
+
+    cursor.execute("SELECT COUNT(*) AS total FROM customers")
+    total_customers = cursor.fetchone()["total"]
+
+    cursor.execute("SELECT COUNT(*) AS total FROM repair_orders WHERE repair_status IS NULL")
+    missing_status = cursor.fetchone()["total"]
+
+    # Count repair orders for each status.
+    status_counts = []
+    for status in STATUSES:
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM repair_orders WHERE repair_status = %s",
+            (status,),
+        )
+        status_counts.append({"status": status, "total": cursor.fetchone()["total"]})
+
+    # Orders that need admin attention (missing phone or missing status).
+    cursor.execute("""
+        SELECT r.id, r.job_number, c.name AS customer_name, c.phone, r.repair_status
+        FROM repair_orders r
+        JOIN customers c ON r.customer_id = c.id
+        WHERE c.phone IS NULL OR r.repair_status IS NULL
+        ORDER BY r.id
+    """)
+    attention_orders = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "dashboard.html",
+        total_orders=total_orders,
+        total_customers=total_customers,
+        missing_status=missing_status,
+        status_counts=status_counts,
+        attention_orders=attention_orders,
+    )
+
+
+@app.route("/repairs")
+def repairs():
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    cursor.execute("""
+        SELECT r.id, r.job_number, c.name AS customer_name, c.phone,
+               r.device_name, r.repair_description, r.repair_status
+        FROM repair_orders r
+        JOIN customers c ON r.customer_id = c.id
+        ORDER BY r.id
+    """)
+    orders = cursor.fetchall()
+    cursor.close()
+    connection.close()
+
+    return render_template("repairs.html", orders=orders, statuses=STATUSES)
+
+
+@app.route("/repairs/add", methods=["GET", "POST"])
+def add_repair():
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        # Read the form values.
+        job_number = request.form.get("job_number", "").strip()
+        customer_name = request.form.get("customer_name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        device_name = request.form.get("device_name", "").strip()
+        repair_description = request.form.get("repair_description", "").strip()
+        repair_status = request.form.get("repair_status", "").strip()
+
+        order = {
+            "job_number": job_number,
+            "customer_name": customer_name,
+            "phone": phone,
+            "device_name": device_name,
+            "repair_description": repair_description,
+            "repair_status": repair_status,
+        }
+
+        # Check the form values.
+        error = None
+        if not job_number or not customer_name or not device_name:
+            error = "Please fill in all required fields."
+        elif len(job_number) > 20 or len(customer_name) > 100 or len(phone) > 30 or len(device_name) > 100:
+            error = "One or more fields are too long."
+        elif repair_status and repair_status not in STATUSES:
+            error = "Please choose a valid repair status."
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        # Job numbers must be unique.
+        if error is None:
+            cursor.execute("SELECT id FROM repair_orders WHERE job_number = %s", (job_number,))
+            if cursor.fetchone() is not None:
+                error = "This job number already exists. Please use a different job number."
+
+        if error is not None:
+            cursor.close()
+            connection.close()
+            return render_template(
+                "add_repair.html",
+                order=order,
+                statuses=STATUSES,
+                error=error,
+                is_edit=False,
+            )
+
+        customer_id = get_or_create_customer(cursor, customer_name, phone or None)
+
+        cursor.execute("""
+            INSERT INTO repair_orders
+                (job_number, customer_id, device_name, repair_description,
+                 order_placed_date, promised_delivery_date, repair_status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (
+            job_number,
+            customer_id,
+            device_name,
+            repair_description or None,
+            date.today(),
+            None,
+            repair_status or None,
+        ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        flash("Repair order added successfully.", "success")
+        return redirect(url_for("repairs"))
+
+    # Empty form for a new repair order.
+    order = {
+        "job_number": "",
+        "customer_name": "",
+        "phone": "",
+        "device_name": "",
+        "repair_description": "",
+        "repair_status": "",
+    }
+    return render_template("add_repair.html", order=order, statuses=STATUSES, is_edit=False)
+
+
+@app.route("/repairs/<int:order_id>/edit", methods=["GET", "POST"])
+def edit_repair(order_id):
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT r.id, r.job_number, r.customer_id, c.name AS customer_name, c.phone,
+               r.device_name, r.repair_description, r.repair_status
+        FROM repair_orders r
+        JOIN customers c ON r.customer_id = c.id
+        WHERE r.id = %s
+    """, (order_id,))
+    existing = cursor.fetchone()
+
+    if existing is None:
+        cursor.close()
+        connection.close()
+        flash("Repair order not found.", "danger")
+        return redirect(url_for("repairs"))
+
+    # Check if this customer has other repair orders too.
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM repair_orders WHERE customer_id = %s AND id <> %s",
+        (existing["customer_id"], order_id),
+    )
+    other_orders_count = cursor.fetchone()["total"]
+
+    if request.method == "GET":
+        order = {
+            "id": existing["id"],
+            "job_number": existing["job_number"],
+            "customer_name": existing["customer_name"],
+            "phone": existing["phone"] or "",
+            "device_name": existing["device_name"],
+            "repair_description": existing["repair_description"] or "",
+            "repair_status": existing["repair_status"] or "",
+        }
+    else:
+        # Read the form values.
+        job_number = request.form.get("job_number", "").strip()
+        customer_name = request.form.get("customer_name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        device_name = request.form.get("device_name", "").strip()
+        repair_description = request.form.get("repair_description", "").strip()
+        repair_status = request.form.get("repair_status", "").strip()
+
+        order = {
+            "id": order_id,
+            "job_number": job_number,
+            "customer_name": customer_name,
+            "phone": phone,
+            "device_name": device_name,
+            "repair_description": repair_description,
+            "repair_status": repair_status,
+        }
+
+        # Check the form values.
+        error = None
+        if not job_number or not customer_name or not device_name:
+            error = "Please fill in all required fields."
+        elif len(job_number) > 20 or len(customer_name) > 100 or len(phone) > 30 or len(device_name) > 100:
+            error = "One or more fields are too long."
+        elif repair_status and repair_status not in STATUSES:
+            error = "Please choose a valid repair status."
+
+        # The job number must not belong to another repair order.
+        if error is None:
+            cursor.execute(
+                "SELECT id FROM repair_orders WHERE job_number = %s AND id <> %s",
+                (job_number, order_id),
+            )
+            if cursor.fetchone() is not None:
+                error = "This job number already exists. Please use a different job number."
+
+        if error is not None:
+            cursor.close()
+            connection.close()
+            return render_template(
+                "add_repair.html",
+                order=order,
+                statuses=STATUSES,
+                error=error,
+                is_edit=True,
+                other_orders_count=other_orders_count,
+            )
+
+        # Update the customer and the repair order.
+        cursor.execute(
+            "UPDATE customers SET name = %s, phone = %s WHERE id = %s",
+            (customer_name, phone or None, existing["customer_id"]),
+        )
+        cursor.execute("""
+            UPDATE repair_orders
+            SET job_number = %s, device_name = %s, repair_description = %s,
+                repair_status = %s
+            WHERE id = %s
+        """, (
+            job_number,
+            device_name,
+            repair_description or None,
+            repair_status or None,
+            order_id,
+        ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        flash("Repair order updated successfully.", "success")
+        return redirect(url_for("repairs"))
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "add_repair.html",
+        order=order,
+        statuses=STATUSES,
+        is_edit=True,
+        other_orders_count=other_orders_count,
+    )
+
+
+@app.route("/repairs/<int:order_id>/delete", methods=["POST"])
+def delete_repair(order_id):
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT customer_id FROM repair_orders WHERE id = %s", (order_id,))
+    row = cursor.fetchone()
+
+    if row is None:
+        cursor.close()
+        connection.close()
+        flash("Repair order not found.", "danger")
+        return redirect(url_for("repairs"))
+
+    customer_id = row[0]
+
+    cursor.execute("DELETE FROM repair_orders WHERE id = %s", (order_id,))
+
+    # Remove the customer too if they have no other repair orders.
+    cursor.execute("SELECT COUNT(*) FROM repair_orders WHERE customer_id = %s", (customer_id,))
+    remaining_orders = cursor.fetchone()[0]
+    if remaining_orders == 0:
+        cursor.execute("DELETE FROM customers WHERE id = %s", (customer_id,))
+
+    connection.commit()
+    cursor.close()
+    connection.close()
+
+    flash("Repair order deleted.", "success")
+    return redirect(url_for("repairs"))
+
+
+@app.route("/repairs/<int:order_id>/status", methods=["POST"])
+def update_status(order_id):
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("login"))
+
+    repair_status = request.form.get("repair_status", "").strip()
+
+    if repair_status not in STATUSES:
+        flash("Please choose a valid repair status.", "danger")
+        return redirect(url_for("repairs"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT id FROM repair_orders WHERE id = %s", (order_id,))
+    order = cursor.fetchone()
+
+    if order is None:
+        cursor.close()
+        connection.close()
+        flash("Repair order not found.", "danger")
+        return redirect(url_for("repairs"))
+
+    cursor.execute(
+        "UPDATE repair_orders SET repair_status = %s WHERE id = %s",
+        (repair_status, order_id),
+    )
+    connection.commit()
+    cursor.close()
+    connection.close()
+
+    flash("Repair status updated successfully.", "success")
+    return redirect(url_for("repairs"))
 
 
 # Create the database, tables and sample data when the app starts.

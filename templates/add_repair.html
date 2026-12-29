@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'Edit Repair Order' if is_edit else 'Add Repair Order' }} - R-EaseTrack</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="{{ url_for('dashboard') }}">R-EaseTrack Admin</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('repairs') }}">Repair Orders</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ url_for('add_repair') }}">Add Repair</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('home') }}">View Website</a>
+                </li>
+                <li class="nav-item ms-lg-2">
+                    <form method="POST" action="{{ url_for('logout') }}">
+                        <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h3 mb-2">{{ 'Edit Repair Order' if is_edit else 'Add Repair Order' }}</h1>
+                    <p class="text-muted">
+                        {% if is_edit %}
+                        Update the repair order details below.
+                        {% else %}
+                        Fill in the details to add a new repair order.
+                        {% endif %}
+                    </p>
+
+                    {% if error %}
+                    <div class="alert alert-danger" role="alert">{{ error }}</div>
+                    {% endif %}
+
+                    {% if is_edit and other_orders_count > 0 %}
+                    <div class="alert alert-info" role="alert">
+                        This customer has other repair orders too. Changing the customer name or phone
+                        number will update it for all of this customer's repair orders.
+                    </div>
+                    {% endif %}
+
+                    <form method="POST"
+                          action="{{ url_for('edit_repair', order_id=order.id) if is_edit else url_for('add_repair') }}">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="job_number" class="form-label">Job Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="job_number" name="job_number"
+                                       value="{{ order.job_number }}" maxlength="20" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="repair_status" class="form-label">Repair Status</label>
+                                <select class="form-select" id="repair_status" name="repair_status">
+                                    <option value="">Not set</option>
+                                    {% for status in statuses %}
+                                    <option value="{{ status }}" {% if order.repair_status == status %}selected{% endif %}>{{ status }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Leave as "Not set" if the status is not confirmed yet.</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="customer_name" class="form-label">Customer Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="customer_name" name="customer_name"
+                                       value="{{ order.customer_name }}" maxlength="100" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Phone Number</label>
+                                <input type="text" class="form-control" id="phone" name="phone"
+                                       value="{{ order.phone }}" maxlength="30">
+                                <div class="form-text">Leave empty if the customer's phone number is missing.</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="device_name" class="form-label">Device <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="device_name" name="device_name"
+                                   value="{{ order.device_name }}" maxlength="100" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="repair_description" class="form-label">Repair Description</label>
+                            <textarea class="form-control" id="repair_description" name="repair_description"
+                                      rows="3">{{ order.repair_description }}</textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            {{ 'Save Changes' if is_edit else 'Add Repair Order' }}
+                        </button>
+                        <a href="{{ url_for('repairs') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="bg-dark text-white text-center py-3 mt-auto">
+    <div class="container">
+        <small>R-EaseTrack - University Assessment Prototype</small>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
