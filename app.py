@@ -5,7 +5,7 @@ import time
 from datetime import date
 
 import mysql.connector
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 
 app = Flask(__name__)
 
@@ -199,9 +199,39 @@ def home():
     return render_template("index.html")
 
 
-@app.route("/customer")
+@app.route("/customer", methods=["GET", "POST"])
 def customer():
-    return "Customer Portal will be added soon."
+    if request.method == "POST":
+        job_number = request.form.get("job_number", "").strip()
+        customer_name = request.form.get("customer_name", "").strip()
+        mobile_number = request.form.get("mobile_number", "").strip()
+
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # All three details must match the same repair order.
+        cursor.execute("""
+            SELECT r.job_number, c.name AS customer_name, r.device_name,
+                   r.repair_description, r.order_placed_date,
+                   r.promised_delivery_date, r.repair_status
+            FROM repair_orders r
+            JOIN customers c ON r.customer_id = c.id
+            WHERE r.job_number = %s
+              AND c.name = %s
+              AND c.phone = %s
+        """, (job_number, customer_name, mobile_number))
+        order = cursor.fetchone()
+
+        cursor.close()
+        connection.close()
+
+        if order is None:
+            # Never show customer details when verification fails.
+            return render_template("customer.html", error=VERIFY_ERROR)
+
+        return render_template("result.html", order=order)
+
+    return render_template("customer.html")
 
 
 @app.route("/login")
