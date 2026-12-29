@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-reasetrack}
+      MYSQL_USER: ${DB_USER:-reasetrack}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Please create a .env file with DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Please create a .env file with DB_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-reasetrack}
+      DB_USER: ${DB_USER:-reasetrack}
+      DB_PASSWORD: ${DB_PASSWORD:?Please create a .env file with DB_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Please create a .env file with ADMIN_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
