@@ -5,7 +5,8 @@ import time
 from datetime import date
 
 import mysql.connector
-from flask import Flask, render_template, request
+from flask import Flask, flash, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
@@ -19,6 +20,13 @@ DB_HOST = os.environ.get("DB_HOST", "localhost")
 DB_USER = os.environ.get("DB_USER", "reasetrack")
 DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 DB_NAME = os.environ.get("DB_NAME", "reasetrack")
+
+# Admin login details come from environment variables (never saved in GitHub).
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+if not ADMIN_PASSWORD:
+    raise RuntimeError("ADMIN_PASSWORD is not set. Please add it to your .env file.")
+ADMIN_PASSWORD_HASH = generate_password_hash(ADMIN_PASSWORD)
 
 # The only repair statuses used by the system.
 STATUSES = [
@@ -234,9 +242,37 @@ def customer():
     return render_template("customer.html")
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return "Admin Login will be added soon."
+    if session.get("admin_logged_in"):
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        # Check the username and the hashed password.
+        if username == ADMIN_USERNAME and check_password_hash(ADMIN_PASSWORD_HASH, password):
+            session.clear()
+            session["admin_logged_in"] = True
+            session["admin_username"] = ADMIN_USERNAME
+            return redirect(url_for("dashboard"))
+
+        return render_template("login.html", error="Invalid username or password.")
+
+    return render_template("login.html")
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    flash("You have been logged out.", "success")
+    return redirect(url_for("home"))
+
+
+@app.route("/dashboard")
+def dashboard():
+    return "Admin Dashboard will be added soon."
 
 
 # Create the database, tables and sample data when the app starts.
