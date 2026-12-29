@@ -67,6 +67,8 @@
                             <th>Job No</th>
                             <th>Customer</th>
                             <th>Device / Repair Description</th>
+                            <th>Order Placed Date</th>
+                            <th>Promised Delivery Date</th>
                             <th>Repair Status</th>
                             <th>Actions</th>
                         </tr>
@@ -91,6 +93,8 @@
                                 <small class="text-muted">No description provided</small>
                                 {% endif %}
                             </td>
+                            <td>{{ order.order_placed_date|format_date }}</td>
+                            <td>{{ order.promised_delivery_date|format_date('Not confirmed yet') }}</td>
                             <td style="min-width: 210px;">
                                 {% if order.repair_status %}
                                 <span class="badge {{ order.repair_status|status_class }}">{{ order.repair_status }}</span>

@@ -110,6 +110,21 @@
                                       rows="3">{{ order.repair_description }}</textarea>
                         </div>
 
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="order_placed_date" class="form-label">Order Placed Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="order_placed_date" name="order_placed_date"
+                                       value="{{ order.order_placed_date }}" required>
+                                <div class="form-text">The date the customer handed over the device.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="promised_delivery_date" class="form-label">Promised Delivery Date</label>
+                                <input type="date" class="form-control" id="promised_delivery_date" name="promised_delivery_date"
+                                       value="{{ order.promised_delivery_date }}">
+                                <div class="form-text">The date the device is promised to the customer. Leave empty until confirmed.</div>
+                            </div>
+                        </div>
+
                         <button type="submit" class="btn btn-primary">
                             {{ 'Save Changes' if is_edit else 'Add Repair Order' }}
                         </button>

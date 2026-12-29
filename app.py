@@ -2,7 +2,7 @@ import os
 import re
 import secrets
 import time
-from datetime import date
+from datetime import date, datetime
 
 import mysql.connector
 from flask import Flask, flash, redirect, render_template, request, session, url_for
@@ -328,7 +328,8 @@ def repairs():
     cursor = connection.cursor(dictionary=True)
     cursor.execute("""
         SELECT r.id, r.job_number, c.name AS customer_name, c.phone,
-               r.device_name, r.repair_description, r.repair_status
+               r.device_name, r.repair_description, r.order_placed_date,
+               r.promised_delivery_date, r.repair_status
         FROM repair_orders r
         JOIN customers c ON r.customer_id = c.id
         ORDER BY r.id
@@ -345,6 +346,8 @@ def add_repair():
     if not session.get("admin_logged_in"):
         return redirect(url_for("login"))
 
+    today = date.today().strftime("%Y-%m-%d")
+
     if request.method == "POST":
         # Read the form values.
         job_number = request.form.get("job_number", "").strip()
@@ -352,6 +355,8 @@ def add_repair():
         phone = request.form.get("phone", "").strip()
         device_name = request.form.get("device_name", "").strip()
         repair_description = request.form.get("repair_description", "").strip()
+        order_placed_date = request.form.get("order_placed_date", "").strip()
+        promised_delivery_date = request.form.get("promised_delivery_date", "").strip()
         repair_status = request.form.get("repair_status", "").strip()
 
         order = {
@@ -360,17 +365,32 @@ def add_repair():
             "phone": phone,
             "device_name": device_name,
             "repair_description": repair_description,
+            "order_placed_date": order_placed_date,
+            "promised_delivery_date": promised_delivery_date,
             "repair_status": repair_status,
         }
 
         # Check the form values.
         error = None
-        if not job_number or not customer_name or not device_name:
+        if not job_number or not customer_name or not device_name or not order_placed_date:
             error = "Please fill in all required fields."
         elif len(job_number) > 20 or len(customer_name) > 100 or len(phone) > 30 or len(device_name) > 100:
             error = "One or more fields are too long."
         elif repair_status and repair_status not in STATUSES:
             error = "Please choose a valid repair status."
+
+        placed_date = None
+        promised_date = None
+        if error is None:
+            try:
+                placed_date = datetime.strptime(order_placed_date, "%Y-%m-%d").date()
+                if promised_delivery_date:
+                    promised_date = datetime.strptime(promised_delivery_date, "%Y-%m-%d").date()
+            except ValueError:
+                error = "Please enter valid dates."
+
+        if error is None and promised_date is not None and promised_date < placed_date:
+            error = "Promised delivery date cannot be before the order placed date."
 
         connection = get_db_connection()
         cursor = connection.cursor()
@@ -404,8 +424,8 @@ def add_repair():
             customer_id,
             device_name,
             repair_description or None,
-            date.today(),
-            None,
+            placed_date,
+            promised_date,
             repair_status or None,
         ))
 
@@ -416,13 +436,15 @@ def add_repair():
         flash("Repair order added successfully.", "success")
         return redirect(url_for("repairs"))
 
-    # Empty form for a new repair order.
+    # Empty form for a new repair order. Order placed date defaults to today.
     order = {
         "job_number": "",
         "customer_name": "",
         "phone": "",
         "device_name": "",
         "repair_description": "",
+        "order_placed_date": today,
+        "promised_delivery_date": "",
         "repair_status": "",
     }
     return render_template("add_repair.html", order=order, statuses=STATUSES, is_edit=False)
@@ -438,7 +460,8 @@ def edit_repair(order_id):
 
     cursor.execute("""
         SELECT r.id, r.job_number, r.customer_id, c.name AS customer_name, c.phone,
-               r.device_name, r.repair_description, r.repair_status
+               r.device_name, r.repair_description, r.order_placed_date,
+               r.promised_delivery_date, r.repair_status
         FROM repair_orders r
         JOIN customers c ON r.customer_id = c.id
         WHERE r.id = %s
@@ -466,6 +489,12 @@ def edit_repair(order_id):
             "phone": existing["phone"] or "",
             "device_name": existing["device_name"],
             "repair_description": existing["repair_description"] or "",
+            "order_placed_date": existing["order_placed_date"].strftime("%Y-%m-%d"),
+            "promised_delivery_date": (
+                existing["promised_delivery_date"].strftime("%Y-%m-%d")
+                if existing["promised_delivery_date"]
+                else ""
+            ),
             "repair_status": existing["repair_status"] or "",
         }
     else:
@@ -475,6 +504,8 @@ def edit_repair(order_id):
         phone = request.form.get("phone", "").strip()
         device_name = request.form.get("device_name", "").strip()
         repair_description = request.form.get("repair_description", "").strip()
+        order_placed_date = request.form.get("order_placed_date", "").strip()
+        promised_delivery_date = request.form.get("promised_delivery_date", "").strip()
         repair_status = request.form.get("repair_status", "").strip()
 
         order = {
@@ -484,17 +515,32 @@ def edit_repair(order_id):
             "phone": phone,
             "device_name": device_name,
             "repair_description": repair_description,
+            "order_placed_date": order_placed_date,
+            "promised_delivery_date": promised_delivery_date,
             "repair_status": repair_status,
         }
 
         # Check the form values.
         error = None
-        if not job_number or not customer_name or not device_name:
+        if not job_number or not customer_name or not device_name or not order_placed_date:
             error = "Please fill in all required fields."
         elif len(job_number) > 20 or len(customer_name) > 100 or len(phone) > 30 or len(device_name) > 100:
             error = "One or more fields are too long."
         elif repair_status and repair_status not in STATUSES:
             error = "Please choose a valid repair status."
+
+        placed_date = None
+        promised_date = None
+        if error is None:
+            try:
+                placed_date = datetime.strptime(order_placed_date, "%Y-%m-%d").date()
+                if promised_delivery_date:
+                    promised_date = datetime.strptime(promised_delivery_date, "%Y-%m-%d").date()
+            except ValueError:
+                error = "Please enter valid dates."
+
+        if error is None and promised_date is not None and promised_date < placed_date:
+            error = "Promised delivery date cannot be before the order placed date."
 
         # The job number must not belong to another repair order.
         if error is None:
@@ -525,12 +571,14 @@ def edit_repair(order_id):
         cursor.execute("""
             UPDATE repair_orders
             SET job_number = %s, device_name = %s, repair_description = %s,
-                repair_status = %s
+                order_placed_date = %s, promised_delivery_date = %s, repair_status = %s
             WHERE id = %s
         """, (
             job_number,
             device_name,
             repair_description or None,
+            placed_date,
+            promised_date,
             repair_status or None,
             order_id,
         ))
