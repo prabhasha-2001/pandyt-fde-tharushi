@@ -42,6 +42,30 @@ The system uses these statuses:
 
 If a status is not added, the system shows "Not set" for the admin and "Not confirmed yet" for the customer.
 
+## Project Screenshots
+
+The following screenshots show the main pages of the R-EaseTrack application.
+
+### 1. Customer Home Page
+
+![Customer Home Page](screenshots/customer-home.png)
+
+### 2. Repair Status
+
+![Repair Status](screenshots/repair-status.png)
+
+### 3. Admin Login
+
+![Admin Login](screenshots/admin-login.png)
+
+### 4. Admin Dashboard
+
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+### 5. Add Repair Order
+
+![Add Repair Order](screenshots/add-repair.png)
+
 ## Project Structure
 
 ```text
@@ -61,8 +85,14 @@ pandyt-fde-tharushi/
 │   ├── dashboard.html
 │   ├── repairs.html
 │   └── add_repair.html
-└── static/
-    └── style.css
+├── static/
+│   └── style.css
+└── screenshots/
+    ├── customer-home.png
+    ├── repair-status.png
+    ├── admin-login.png
+    ├── admin-dashboard.png
+    └── add-repair.png
 ```
 
 ## Assessment Submission
@@ -258,4 +288,3 @@ This helps protect customer information.
 - Passwords and secret keys are kept in the `.env` file.
 - The `.env` file is not uploaded to GitHub.
 - Jinja2 automatically escapes HTML output.
-
